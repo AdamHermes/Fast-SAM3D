@@ -134,6 +134,9 @@ class Inference:
         mask: Optional[Union[None, Image.Image, np.ndarray]], # mask
         seed: Optional[int] = None,
         pointmap=None,
+        *,
+        stage1_only=False,
+        return_ss_pose=False,
     ) -> dict:
         
         image = self.merge_mask_to_rgba(image, mask)
@@ -142,13 +145,14 @@ class Inference:
             image,
             None,
             seed,
-            stage1_only=False,
+            stage1_only=stage1_only,
             with_mesh_postprocess=False,
             with_texture_baking=False,
             with_layout_postprocess=True, 
             use_vertex_color=True, 
             stage1_inference_steps=None,
             pointmap=pointmap,
+            return_ss_pose=return_ss_pose,
         )
 
 def _yaw_pitch_r_fov_to_extrinsics_intrinsics(yaws, pitchs, rs, fovs):

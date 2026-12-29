@@ -332,6 +332,7 @@ class InferencePipelinePointMap(InferencePipeline):
         pointmap=None, 
         decode_formats=None,
         estimate_plane=False, 
+        return_ss_pose=False,
     ) -> dict:
         
         image = self.merge_image_and_mask(image, mask)
@@ -376,6 +377,11 @@ class InferencePipelinePointMap(InferencePipeline):
                     scene_shift=pointmap_shift,
                 )
             )
+            if return_ss_pose:
+                ss_return_dict["ss_pose"] = {
+                    name: ss_return_dict[name].detach().clone()
+                    for name in ("rotation", "translation", "scale")
+                }
 
             logger.info(f"Rescaling scale by {ss_return_dict['downsample_factor']} after downsampling")
             ss_return_dict["scale"] = ss_return_dict["scale"] * ss_return_dict["downsample_factor"]

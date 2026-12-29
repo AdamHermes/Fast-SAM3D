@@ -106,11 +106,12 @@ class InferencePipeline:
         slat_mean=SLAT_MEAN,
         slat_std=SLAT_STD,
         ss_int8=False,
+        ss_weight_bits=None,
     ):
         self.rendering_engine = rendering_engine
         self.device = torch.device(device)
         self.compile_model = compile_model
-        self.ss_int8 = ss_int8
+        self.ss_weight_bits = 8 if ss_int8 else ss_weight_bits
         logger.info(f"self.device: {self.device}")
         logger.info(f"CUDA_VISIBLE_DEVICES: {os.environ.get('CUDA_VISIBLE_DEVICES', None)}")
         logger.info(f"Actually using GPU: {torch.cuda.current_device()}")
@@ -311,7 +312,7 @@ class InferencePipeline:
             )
         if model_transform is not None:
             count = model_transform(model)
-            logger.info(f"SS weight-only INT8: converted {count} linear layers before device transfer")
+            logger.info(f"SS weight-only INT{self.ss_weight_bits}: converted {count} linear layers before device transfer")
         model = model.to(device)
 
         return model
@@ -338,10 +339,12 @@ class InferencePipeline:
             "_base_models.generator."
         )
         model_transform = None
-        if self.ss_int8:
+        if self.ss_weight_bits is not None:
+            from functools import partial
+
             from sam3d_objects.model.ss_quantization import quantize_ss_transformer
 
-            model_transform = quantize_ss_transformer
+            model_transform = partial(quantize_ss_transformer, bits=self.ss_weight_bits)
 
         return self.instantiate_and_load_from_pretrained(
             config,
